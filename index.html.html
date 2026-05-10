@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>ものがたりクエスト 授業進行ツール</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+    background: linear-gradient(135deg, #DBEAFE 0%, #FEE2E2 50%, #F3E8FF 100%);
+    min-height: 100vh;
+    color: #1F2937;
+    -webkit-font-smoothing: antialiased;
+  }
+  body { padding: 16px; padding-bottom: 80px; }
+
+  /* ===== ヘッダー ===== */
+  .app-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: white;
+    padding: 12px 18px;
+    border-radius: 14px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    margin-bottom: 16px;
+  }
+  .app-title {
+    font-size: 22px;
+    font-weight: 900;
+    color: #1E40AF;
+  }
+  .app-title .sub {
+    font-size: 12px;
+    color: #6B7280;
+    font-weight: 500;
+    margin-left: 8px;
+  }
+  .header-buttons { display: flex; gap: 8px; }
+  .icon-btn {
+    background: #F3F4F6;
+    border: none;
+    width: 40px; height: 40px;
+    border-radius: 10px;
+    font-size: 18px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .icon-btn:active { background: #E5E7EB; }
+
+  /* ===== ステップインジケータ ===== */
+  .steps {
+    display: flex;
+    background: white;
+    padding: 8px;
+    border-radius: 12px;
+    margin-bottom: 16px;
+    gap: 4px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+  }
+  .step {
+    flex: 1;
+    padding: 10px 8px;
+    text-align: center;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #9CA3AF;
+    transition: all 0.2s;
+  }
+  .step.active { background: #2563EB; color: white; }
+  .step.done { background: #DBEAFE; color: #1E40AF; }
+
+  /* ===== カードスタイル（ゲーム内表示） ===== */
+  .panel {
+    background: white;
+    border-radius: 18px;
+    padding: 20px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+    margin-bottom: 16px;
+  }
+  .panel h2 {
+    font-size: 16px;
+    color: #1E40AF;
+    margin-bottom: 12px;
+    font-weight: 800;
+    border-bottom: 2px solid #DBEAFE;
+    padding-bottom: 8px;
+  }
+
+  /* ===== 大きなボタン ===== */
+  .big-btn {
+    background: linear-gradient(135deg, #2563EB, #1E40AF);
+    color: white;
+    border: none;
+    padding: 18px 24px;
+    font-size: 18px;
+    font-weight: 900;
+    border-radius: 14px;
+    cursor: pointer;
+    width: 100%;
+    box-shadow: 0 4px 12px rgba(37,99,235,0.3);
+    transition: transform 0.1s;
+  }
+  .big-btn:active { transform: scale(0.98); }
+  .big-btn:disabled {
+    background: #D1D5DB;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+  .big-btn.warai { background: linear-gradient(135deg, #EC4899, #BE185D); }
+  .big-btn.kowai { background: linear-gradient(135deg, #6B7280, #374151); }
+  .big-btn.fushigi { background: linear-gradient(135deg, #8B5CF6, #6D28D9); }
+  .big-btn.wakuwaku { background: linear-gradient(135deg, #F59E0B, #D97706); }
+
+  .btn-row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .btn-row.four { grid-template-columns: repeat(2, 1fr); }
+  .btn-secondary {
+    background: white;
+    color: #2563EB;
+    border: 2px solid #2563EB;
+    padding: 14px;
+    font-size: 15px;
+    font-weight: 700;
+    border-radius: 12px;
+    cursor: pointer;
+  }
+  .btn-secondary:active { background: #DBEAFE; }
+  .btn-danger {
+    background: white;
+    color: #DC2626;
+    border: 2px solid #DC2626;
+  }
+  .btn-danger:active { background: #FEE2E2; }
+
+  /* ===== 場面カード（導入・結末） ===== */
+  .scene-card {
+    border: 3px solid;
+    border-radius: 14px;
+    padding: 16px 20px;
+    margin: 8px 0;
+  }
+  .scene-card.wakuwaku { background: #FEF3C7; border-color: #D97706; color: #78350F; }
+  .scene-card.kowai    { background: #E5E7EB; border-color: #6B7280; color: #1F2937; }
+  .scene-card.fushigi  { background: #EDE9FE; border-color: #8B5CF6; color: #4C1D95; }
+  .scene-card.warai    { background: #FCE7F3; border-color: #EC4899; color: #831843; }
+  .scene-card .label {
+    font-size: 11px;
+    font-weight: 700;
+    margin-bottom: 4px;
+    opacity: 0.7;
+  }
+  .scene-card .title {
+    font-size: 22px;
+    font-weight: 900;
+    margin-bottom: 8px;
+  }
+  .scene-card .text {
+    font-size: 16px;
+    line-height: 1.7;
+  }
+
+  /* ===== 引いたカード3枚 ===== */
+  .drawn-cards {
+    display: grid;
+    gap: 10px;
+    margin: 12px 0;
+  }
+  .drawn-cards.cards-2 { grid-template-columns: repeat(2, 1fr); }
+  .drawn-cards.cards-3 { grid-template-columns: repeat(3, 1fr); }
+  .drawn-card {
+    border-radius: 12px;
+    padding: 12px 8px;
+    text-align: center;
+    border: 3px solid;
+    min-height: 110px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    animation: drawIn 0.4s ease-out;
+  }
+  @keyframes drawIn {
+    from { opacity: 0; transform: translateY(20px) scale(0.9); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .drawn-card .cat {
+    font-size: 10px;
+    font-weight: 700;
+    margin-bottom: 4px;
+    color: white;
+    background: currentColor;
+    padding: 2px 6px;
+    border-radius: 4px;
+    display: inline-block;
+    align-self: center;
+  }
+  .drawn-card .word {
+    font-size: 18px;
+    font-weight: 900;
+    line-height: 1.2;
+    margin-top: 4px;
+  }
+  .drawn-card .word.short { font-size: 22px; }
+  .drawn-card .word.long  { font-size: 14px; }
+  .drawn-card .word.vlong { font-size: 12px; }
+
+  /* カテゴリ別配色 */
+  .drawn-card.connector { background: #DBEAFE; border-color: #1E40AF; color: #1E3A8A; }
+  .drawn-card.connector .cat { background: #1E40AF; color: white; }
+  .drawn-card.theme     { background: #F3E8FF; border-color: #7E22CE; color: #581C87; }
+  .drawn-card.theme .cat { background: #7E22CE; color: white; }
+  .drawn-card.character { background: #FEE2E2; border-color: #991B1B; color: #7F1D1D; }
+  .drawn-card.character .cat { background: #991B1B; color: white; }
+  .drawn-card.happening { background: #FEF3C7; border-color: #B45309; color: #78350F; }
+  .drawn-card.happening .cat { background: #B45309; color: white; }
+  .drawn-card.feeling   { background: #F3E8FF; border-color: #7E22CE; color: #581C87; }
+  .drawn-card.feeling .cat { background: #7E22CE; color: white; }
+
+  /* ===== ターン表示 ===== */
+  .turn-info {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: linear-gradient(135deg, #2563EB, #1D4ED8);
+    color: white;
+    padding: 14px 20px;
+    border-radius: 12px;
+    margin-bottom: 12px;
+  }
+  .turn-info .turn-num {
+    font-size: 26px;
+    font-weight: 900;
+  }
+  .turn-info .turn-label {
+    font-size: 12px;
+    opacity: 0.9;
+  }
+  .player-name {
+    background: rgba(255,255,255,0.2);
+    padding: 6px 14px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  /* ===== 文型支援 ===== */
+  .frame-helper {
+    background: #FFFBEB;
+    border: 2px dashed #F59E0B;
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin: 10px 0;
+    font-size: 14px;
+    color: #78350F;
+  }
+  .frame-helper .label {
+    font-size: 11px;
+    font-weight: 700;
+    color: #B45309;
+    margin-bottom: 4px;
+  }
+  .frame-helper .frame {
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .frame-helper .blank {
+    display: inline-block;
+    min-width: 60px;
+    border-bottom: 2px solid #DC2626;
+    color: #DC2626;
+    padding: 0 4px;
+    text-align: center;
+  }
+
+  .level-tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 8px;
+  }
+  .level-tab {
+    flex: 1;
+    background: #F3F4F6;
+    border: none;
+    padding: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    border-radius: 8px;
+    cursor: pointer;
+    color: #6B7280;
+  }
+  .level-tab.active { background: #2563EB; color: white; }
+
+  /* ===== 文入力エリア ===== */
+  .sentence-input {
+    width: 100%;
+    border: 2px solid #D1D5DB;
+    border-radius: 12px;
+    padding: 14px;
+    font-size: 17px;
+    font-family: inherit;
+    resize: vertical;
+    min-height: 80px;
+    line-height: 1.6;
+  }
+  .sentence-input:focus {
+    outline: none;
+    border-color: #2563EB;
+  }
+  .input-hint {
+    font-size: 11px;
+    color: #6B7280;
+    margin-top: 4px;
+  }
+
+  /* ===== 物語履歴 ===== */
+  .story-list {
+    background: #FFFBEB;
+    border-radius: 12px;
+    padding: 14px;
+  }
+  .story-item {
+    background: white;
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-bottom: 8px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    line-height: 1.6;
+  }
+  .story-item.intro { background: #FEF3C7; border-left: 4px solid #D97706; }
+  .story-item.ending { background: #DBEAFE; border-left: 4px solid #2563EB; }
+  .story-item .meta {
+    font-size: 10px;
+    color: #6B7280;
+    margin-bottom: 2px;
+    font-weight: 700;
+  }
+  .story-item .text {
+    font-size: 15px;
+  }
+  .story-item .actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .mini-btn {
+    background: #F3F4F6;
+    border: none;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    cursor: pointer;
+    color: #4B5563;
+    font-weight: 700;
+  }
+
+  /* ===== 完成時の物語表示 ===== */
+  .completed-story {
+    background: #FFFBEB;
+    border: 3px solid #F59E0B;
+    border-radius: 16px;
+    padding: 24px;
+  }
+  .completed-story h3 {
+    font-size: 20px;
+    color: #78350F;
+    margin-bottom: 16px;
+    text-align: center;
+  }
+  .completed-story p {
+    font-size: 16px;
+    line-height: 2;
+    margin-bottom: 12px;
+  }
+
+  /* ===== ジャンル選択 ===== */
+  .genre-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  /* ===== ナビゲーション（下部） ===== */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: white;
+    box-shadow: 0 -2px 10px rgba(0,0,0,0.08);
+    display: flex;
+    padding: 8px 12px;
+    gap: 8px;
+    z-index: 50;
+  }
+  .nav-btn {
+    flex: 1;
+    background: #F3F4F6;
+    border: none;
+    padding: 12px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    color: #6B7280;
+  }
+  .nav-btn.active { background: #2563EB; color: white; }
+
+  /* ===== 設定 ===== */
+  .settings-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid #E5E7EB;
+  }
+  .settings-row:last-child { border-bottom: none; }
+  .settings-label { font-size: 14px; color: #374151; }
+  .settings-value {
+    background: #F3F4F6;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-weight: 700;
+  }
+
+  /* ===== モーダル ===== */
+  .modal-bg {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 20px;
+  }
+  .modal-bg.show { display: flex; }
+  .modal {
+    background: white;
+    border-radius: 16px;
+    padding: 24px;
+    max-width: 500px;
+    width: 100%;
+    max-height: 80vh;
+    overflow-y: auto;
+  }
+  .modal h3 {
+    font-size: 18px;
+    color: #1E40AF;
+    margin-bottom: 12px;
+  }
+
+  /* ===== 印刷用 ===== */
+  @media print {
+    body { background: white; padding: 0; }
+    .app-header, .steps, .bottom-nav, .panel:not(.print-area) { display: none !important; }
+    .print-area { box-shadow: none; }
+  }
+
+  /* ===== iPad 横向き ===== */
+  @media (min-width: 1024px) {
+    body { padding: 24px; padding-bottom: 100px; max-width: 900px; margin: 0 auto; }
+    .app-title { font-size: 26px; }
+    .scene-card .title { font-size: 26px; }
+    .scene-card .text { font-size: 18px; }
+    .drawn-card .word { font-size: 22px; }
+    .drawn-card .word.short { font-size: 28px; }
+    .drawn-card .word.long { font-size: 18px; }
+  }
+
+  /* ===== ヒントポップ ===== */
+  .toast {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1F2937;
+    color: white;
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-size: 14px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    z-index: 200;
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<!-- ヘッダー -->
+<div class="app-header">
+  <div class="app-title">ものがたりクエスト<span class="sub">授業進行ツール</span></div>
+  <div class="header-buttons">
+    <button class="icon-btn" onclick="showSettings()" title="設定">⚙</button>
+    <button class="icon-btn" onclick="resetGame()" title="リセット">↻</button>
+  </div>
+</div>
+
+<!-- ステップインジケータ -->
+<div class="steps">
+  <div class="step" id="step1">1. 準備</div>
+  <div class="step" id="step2">2. ゲーム</div>
+  <div class="step" id="step3">3. 完成</div>
+</div>
+
+<!-- ===== 画面1: 準備 ===== -->
+<div id="screen-setup">
+  <div class="panel">
+    <h2>① プレイヤーをきめる</h2>
+    <div id="player-list"></div>
+    <button class="btn-secondary" style="width:100%; margin-top:8px;" onclick="addPlayer()">＋ プレイヤーを追加</button>
+  </div>
+
+  <div class="panel">
+    <h2>② ジャンルをえらぶ</h2>
+    <div class="genre-grid">
+      <button class="big-btn wakuwaku" onclick="selectGenre('wakuwaku')">⭐ ワクワク</button>
+      <button class="big-btn kowai" onclick="selectGenre('kowai')">👻 こわい</button>
+      <button class="big-btn fushigi" onclick="selectGenre('fushigi')">✨ ふしぎ</button>
+      <button class="big-btn warai" onclick="selectGenre('warai')">🎉 わらえる</button>
+    </div>
+    <button class="btn-secondary" style="width:100%; margin-top:10px;" onclick="selectGenre(null)">どれでもOK（ランダム）</button>
+  </div>
+</div>
+
+<!-- ===== 画面2: ゲーム ===== -->
+<div id="screen-game" class="hidden">
+  <!-- 導入カード -->
+  <div class="panel">
+    <h2>📖 物語のはじまり</h2>
+    <div id="intro-display"></div>
+  </div>
+
+  <!-- 結末カード（チラ見せ） -->
+  <div class="panel">
+    <h2>🏁 ゴール（さいごの場面）</h2>
+    <div id="ending-display"></div>
+  </div>
+
+  <!-- ターン情報 -->
+  <div class="turn-info">
+    <div>
+      <div class="turn-label">ターン</div>
+      <div class="turn-num"><span id="turn-num">1</span><span id="turn-goal" style="font-size:14px; opacity:0.7;"></span></div>
+    </div>
+    <div class="player-name" id="current-player">プレイヤー1</div>
+  </div>
+
+  <!-- 直前の文（次の人へのヒント） -->
+  <div class="panel" id="prev-sentence-panel" style="display:none; background: linear-gradient(135deg, #FEF3C7, #FDE68A); border: 3px solid #F59E0B;">
+    <h2 style="color:#78350F; border-color:#FBBF24;">⬇ つづきから かんがえよう</h2>
+    <div id="prev-sentence-text" style="font-size:18px; font-weight:700; line-height:1.7; color:#78350F; padding:8px 4px;"></div>
+  </div>
+
+  <!-- 引いたカード -->
+  <div class="panel">
+    <h2>🎴 ひいたカード</h2>
+    <div id="drawn-cards-area">
+      <p style="text-align:center; color:#9CA3AF; padding:20px 0;">下のボタンで カードをひこう！</p>
+    </div>
+    <button class="big-btn" id="draw-btn" onclick="drawCards()">🎴 カードを ひく</button>
+  </div>
+
+  <!-- 文型支援 -->
+  <div class="panel">
+    <h2>💡 ぶんけい（ヒント）</h2>
+    <div class="level-tabs">
+      <button class="level-tab active" onclick="changeLevel('beginner')">かんたん</button>
+      <button class="level-tab" onclick="changeLevel('middle')">ふつう</button>
+      <button class="level-tab" onclick="changeLevel('advanced')">むずかしい</button>
+      <button class="level-tab" onclick="changeLevel('off')">なし</button>
+    </div>
+    <div id="frame-helper-area"></div>
+  </div>
+
+  <!-- 文入力 -->
+  <div class="panel">
+    <h2>✏ つくった ぶんを かこう</h2>
+    <textarea class="sentence-input" id="sentence-input" placeholder="ここに ぶんを かいてください..."></textarea>
+    <div class="input-hint">💬 iPadなら マイクボタンで 音声入力もできます</div>
+    <button class="big-btn" style="margin-top:12px;" onclick="submitSentence()">この ぶんを 決定する ➜</button>
+  </div>
+
+  <!-- 物語履歴 -->
+  <div class="panel">
+    <h2>📜 これまでの ものがたり</h2>
+    <div class="story-list" id="story-list"></div>
+  </div>
+
+  <!-- 完成ボタン -->
+  <button class="big-btn" style="background: linear-gradient(135deg, #059669, #047857); margin-top:20px;" onclick="finishStory()">🏁 物語を 完成させる</button>
+</div>
+
+<!-- ===== 画面3: 完成 ===== -->
+<div id="screen-done" class="hidden">
+  <div class="panel print-area">
+    <div class="completed-story" id="final-story"></div>
+  </div>
+  <div class="panel">
+    <h2>これからできること</h2>
+    <div class="btn-row">
+      <button class="btn-secondary" onclick="window.print()">🖨 印刷する</button>
+      <button class="btn-secondary" onclick="copyStory()">📋 コピー</button>
+      <button class="btn-secondary" onclick="downloadStory()">💾 保存</button>
+      <button class="btn-secondary" onclick="speakStory()">🔊 読み上げ</button>
+    </div>
+    <button class="big-btn" style="margin-top:12px;" onclick="resetGame()">✨ あたらしい 物語を つくる</button>
+  </div>
+</div>
+
+<!-- 設定モーダル -->
+<div class="modal-bg" id="settings-modal">
+  <div class="modal">
+    <h3>⚙ 設定</h3>
+    <div class="settings-row">
+      <div class="settings-label">接続詞のレベル</div>
+      <select class="settings-value" id="setting-connector-level" onchange="saveSettings()">
+        <option value="all">すべて</option>
+        <option value="初級" selected>初級だけ</option>
+        <option value="初中">初級＋中級</option>
+      </select>
+    </div>
+    <div class="settings-row">
+      <div class="settings-label">テーマカード枚数</div>
+      <select class="settings-value" id="setting-theme-count" onchange="saveSettings()">
+        <option value="1" selected>1まい（接続詞＋テーマ1まい）</option>
+        <option value="2">2まい（接続詞＋テーマ2まい）</option>
+      </select>
+    </div>
+    <div class="settings-row">
+      <div class="settings-label">めやすターン数</div>
+      <select class="settings-value" id="setting-turn-goal" onchange="saveSettings()">
+        <option value="0">きまりなし</option>
+        <option value="4">4ターン（1周のみ）</option>
+        <option value="6" selected>6ターン</option>
+        <option value="9">9ターン</option>
+        <option value="12">12ターン</option>
+      </select>
+    </div>
+    <button class="big-btn" style="margin-top:16px;" onclick="closeSettings()">閉じる</button>
+  </div>
+</div>
+
+<!-- 下部ナビ -->
+<div class="bottom-nav">
+  <button class="nav-btn" id="nav-1" onclick="goToScreen('setup')">準備</button>
+  <button class="nav-btn active" id="nav-2" onclick="goToScreen('game')">ゲーム</button>
+  <button class="nav-btn" id="nav-3" onclick="goToScreen('done')">完成</button>
+</div>
+
+<!-- トースト -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== カードデータ（埋め込み） =====
+const CARD_DATA = {
+  categories: {
+    connector: {label: 'せつぞくし', mark: '➜', color: '#2563EB'},
+    theme:     {label: 'おだい',     mark: '♥', color: '#9333EA'}
+  },
+  cards: {
+    connector: {
+      初級: ['そして', 'だから', 'しかし', 'すると', 'それから', 'また', 'でも', 'やがて'],
+      中級: ['そのあと', 'たとえば', 'なぜなら', 'ところで', 'さらに', 'けれども', 'たしかに', 'もしくは'],
+      上級: ['一方で', 'つまり', 'ところが', 'その結果', 'したがって', 'それでも', 'ちなみに', 'むしろ']
+    },
+    theme: {
+      うれしい: ['うれしい', 'たのしい', 'わくわくする', 'やったー!', 'にっこり', 'あんしんする', 'やさしいきもち', 'しあわせ'],
+      かなしい: ['かなしい', 'さびしい', 'なみだが出る', 'がっかりする', 'しょんぼり', 'つらい'],
+      こわい:   ['こわい', 'ゾッとする', 'ドキドキする', 'にげたくなる', '息がとまる', 'ふあんになる'],
+      おどろき: ['びっくりする', '目を まんまるにする', '声が出ない', 'あわてる', '口が ぽかんと あく', 'しんじられない'],
+      おこる:   ['イライラする', 'おこる', 'プンプンする', 'がまんできない'],
+      ふしぎ:   ['ふしぎなきもち', 'なぞが ふかまる', 'あたまが クラクラする', 'ゆめみたい'],
+      うごき:   ['かけ出す', 'ジャンプする', '立ちどまる', 'ふりかえる', 'かくれる', 'さがしはじめる', '助けに行く', 'そっと近づく'],
+      ことば:   ['大きな声で よぶ', 'そっと ささやく', 'わらい出す', 'ためいきを つく']
+    }
+  }
+};
+
+// 導入・結末カードデータ
+const SCENE_CARDS = {
+  intro: {
+    wakuwaku: [
+      {title: 'なぞの光', text: 'ある日、舞鶴の森に、なぞの光がおちました。みんなで見に行ってみると...'},
+      {title: '宝の地図', text: '学校のつくえの中から、ふるい宝の地図が出てきました。地図には「×」のしるしが...'},
+      {title: '空とぶ手紙', text: '空から、一通の手紙が ヒラヒラと おちてきました。「キミに たのみがあります」と書いてある...'},
+      {title: '時間カプセル', text: '校庭で、ピカピカ光る金色の はこを見つけました。あけてみると、中には ふしぎな道具が...'},
+      {title: '港のとうだい', text: '舞鶴の 港の とうだいが、夜中に みなれない 色で ひかりはじめました。よく見ると、その光は...'},
+      {title: '海からの手紙', text: '舞鶴湾の はまべに、ガラスびんが ながれついていました。中には 古い手紙が 入っていて...'}
+    ],
+    kowai: [
+      {title: '夜の学校', text: '夜おそく、学校から 「カタッ、カタッ」 と音がしました。だれもいないはずなのに...'},
+      {title: '古い家', text: '町はずれの古い家。中をのぞくと、誰もいないのに、ろうそくの火が ゆれていました...'},
+      {title: 'うしろから', text: '一人で歩いていると、うしろから足音が聞こえます。ふりむくと、だれもいません...'}
+    ],
+    fushigi: [
+      {title: 'ことばを話す犬', text: '公園で出会った犬が、とつぜん 人のことばで しゃべりはじめました。「あなたを さがしていました」と...'},
+      {title: '消えるドア', text: '学校のろうかに、見たことのないドアが ありました。あけてみると、そこは...'},
+      {title: '時間がとまった町', text: '朝おきると、町のみんなが ピタッととまっていました。鳥も雲も止まっています...'},
+      {title: '光る本', text: '図書館で、青く光る本を 見つけました。手にとると、本が ひとりでに ひらきはじめ...'},
+      {title: '赤れんがの ひみつ', text: '赤れんがパークを 歩いていると、ふるい かべから 小さな声が きこえてきました。「だれか いますか?」と...'},
+      {title: '五老の雲の上', text: '五老スカイタワーから 下を見ると、雲の上に だれかが 立っていました。手を ふっています...'}
+    ],
+    warai: [
+      {title: 'おしゃべりねこ', text: 'うちの ねこが、急に「おなかすいた、ピザ食べたい」と話しはじめました...'},
+      {title: 'コンビニで', text: 'コンビニに買い物に行くと、店員さんが 宇宙人でした。レジで「タイム!」と言われ...'},
+      {title: '体育の時間', text: '体育の時間、ボールが とつぜん おしゃべりをはじめました。「もう つかれたよ〜」と...'}
+    ]
+  },
+  ending: {
+    wakuwaku: [
+      {title: 'みんなで かんぱい', text: 'そして、みんなで 大きな声で「やったー!」とよろこびました。空には きれいな夕日が...'},
+      {title: 'お家にかえって', text: 'そして、みんなは わらがおで お家にかえりました。きょうの ぼうけんは わすれられない...'},
+      {title: '新しい友だち', text: 'こうして、みんなは あたらしい友だちを つくることが できました。「またあそぼうね!」と...'}
+    ],
+    kowai: [
+      {title: '朝になって', text: '朝の光が さしこむと、あの こわかったことは うそのように 消えていました...'},
+      {title: 'もう だいじょうぶ', text: 'みんなで力を合わせて、こわいものを やっつけました。もう だれも こわくありません...'},
+      {title: 'ひみつのまま', text: 'そのできごとは、二度と 話さないと みんなで やくそくしました...'}
+    ],
+    fushigi: [
+      {title: 'ゆめだったの?', text: '気がつくと、自分のへやで ねていました。あれは ゆめだったのでしょうか...'},
+      {title: 'またあえる', text: 'ふしぎな友だちは「またね」と言って 光の中へ 消えていきました。きっと、また会える...'},
+      {title: 'てがかりだけ', text: 'すべてが もとどおりに なりました。でも、ポケットには 小さな てがかりが...'}
+    ],
+    warai: [
+      {title: '大わらい', text: 'みんなで「ハハハ!」と 大わらいして、おなかが いたくなりました...'},
+      {title: 'おもしろい一日', text: 'こんなに わらった一日は はじめてでした。夜ごはんは ピザに きまり!'},
+      {title: 'また あした', text: '「あしたも、こんな おもしろいことが あるかな?」と みんなで わらいながら 帰りました...'}
+    ]
+  }
+};
+
+// 文型ヘルパー
+const FRAMES = {
+  beginner: '<span class="blank">　　　　</span>、<span class="blank">　　　　</span>しました。',
+  middle:   '<span class="blank">　　　　</span>ので、<span class="blank">　　　　</span>しました。',
+  advanced: '<span class="blank">　　　　</span>だったので、<span class="blank">　　　　</span>することになりました。',
+  off:      '<span style="color:#9CA3AF;">ヒントなしで自由にかこう ✨</span>'
+};
+
+// ===== ステート =====
+let state = {
+  players: ['プレイヤー1', 'プレイヤー2', 'プレイヤー3'],
+  currentPlayerIdx: 0,
+  turn: 1,
+  intro: null,
+  ending: null,
+  drawnCards: null,
+  story: [], // {player, sentence, cards}
+  level: 'beginner',
+  genre: null,
+  settings: {
+    connectorLevel: '初級',
+    themeCount: 1,
+    turnGoal: 6
+  }
+};
+
+// ===== ストレージ =====
+const STORAGE_KEY = 'monogatari-quest-state';
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+  catch(e) { console.warn('保存できません', e); }
+}
+function loadState() {
+  try {
+    const s = localStorage.getItem(STORAGE_KEY);
+    if (s) {
+      const loaded = JSON.parse(s);
+      // 既存のデフォルト値を保持しつつマージ
+      state = {...state, ...loaded, settings: {...state.settings, ...(loaded.settings || {})}};
+      return true;
+    }
+  } catch(e) {}
+  return false;
+}
+
+// ===== 画面遷移 =====
+function goToScreen(name) {
+  document.getElementById('screen-setup').classList.add('hidden');
+  document.getElementById('screen-game').classList.add('hidden');
+  document.getElementById('screen-done').classList.add('hidden');
+
+  ['nav-1','nav-2','nav-3'].forEach(id => document.getElementById(id).classList.remove('active'));
+  ['step1','step2','step3'].forEach(id => document.getElementById(id).classList.remove('active'));
+
+  if (name === 'setup') {
+    document.getElementById('screen-setup').classList.remove('hidden');
+    document.getElementById('nav-1').classList.add('active');
+    document.getElementById('step1').classList.add('active');
+    renderPlayers();
+  } else if (name === 'game') {
+    document.getElementById('screen-game').classList.remove('hidden');
+    document.getElementById('nav-2').classList.add('active');
+    document.getElementById('step2').classList.add('active');
+    document.getElementById('step1').classList.add('done');
+    renderGameScreen();
+  } else if (name === 'done') {
+    document.getElementById('screen-done').classList.remove('hidden');
+    document.getElementById('nav-3').classList.add('active');
+    document.getElementById('step3').classList.add('active');
+    document.getElementById('step1').classList.add('done');
+    document.getElementById('step2').classList.add('done');
+    renderFinalStory();
+  }
+}
+
+// ===== プレイヤー管理 =====
+function renderPlayers() {
+  const list = document.getElementById('player-list');
+  list.innerHTML = '';
+  state.players.forEach((name, idx) => {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex; gap:8px; margin-bottom:8px; align-items:center;';
+    row.innerHTML = `
+      <span style="background:#DBEAFE; color:#1E40AF; width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:900;">${idx+1}</span>
+      <input type="text" value="${escapeHtml(name)}" onchange="updatePlayer(${idx}, this.value)"
+        style="flex:1; border:2px solid #E5E7EB; border-radius:8px; padding:8px 12px; font-size:15px;">
+      ${state.players.length > 1 ? `<button class="icon-btn" onclick="removePlayer(${idx})" style="background:#FEE2E2; color:#DC2626;">✕</button>` : ''}
+    `;
+    list.appendChild(row);
+  });
+}
+function addPlayer() {
+  state.players.push(`プレイヤー${state.players.length + 1}`);
+  saveState();
+  renderPlayers();
+}
+function removePlayer(idx) {
+  state.players.splice(idx, 1);
+  saveState();
+  renderPlayers();
+}
+function updatePlayer(idx, name) {
+  state.players[idx] = name.trim() || `プレイヤー${idx+1}`;
+  saveState();
+}
+
+// ===== ジャンル選択 → ゲーム開始 =====
+function selectGenre(genre) {
+  state.genre = genre;
+  // ジャンルが指定されていたらそのジャンルから、無指定なら全部からランダム
+  const genreKey = genre || randomFrom(['wakuwaku', 'kowai', 'fushigi', 'warai']);
+  state.intro = {...randomFrom(SCENE_CARDS.intro[genreKey]), genre: genreKey};
+  state.ending = {...randomFrom(SCENE_CARDS.ending[genreKey]), genre: genreKey};
+  state.story = [];
+  state.turn = 1;
+  state.currentPlayerIdx = 0;
+  state.drawnCards = null;
+  saveState();
+  goToScreen('game');
+}
+
+// ===== ゲーム画面の描画 =====
+function renderTurnInfo() {
+  document.getElementById('turn-num').textContent = state.turn;
+  const goal = state.settings.turnGoal;
+  document.getElementById('turn-goal').textContent = goal > 0 ? ` / ${goal}` : '';
+  document.getElementById('current-player').textContent = state.players[state.currentPlayerIdx] || `プレイヤー${state.currentPlayerIdx+1}`;
+}
+
+function renderGameScreen() {
+  // 導入カード
+  const intro = state.intro;
+  if (intro) {
+    document.getElementById('intro-display').innerHTML = `
+      <div class="scene-card ${intro.genre}">
+        <div class="label">▶ はじまり</div>
+        <div class="title">${escapeHtml(intro.title)}</div>
+        <div class="text">${escapeHtml(intro.text)}</div>
+      </div>
+    `;
+  }
+  // 結末カード
+  const ending = state.ending;
+  if (ending) {
+    document.getElementById('ending-display').innerHTML = `
+      <div class="scene-card ${ending.genre}">
+        <div class="label">◆ おわり（ゴール）</div>
+        <div class="title">${escapeHtml(ending.title)}</div>
+        <div class="text">${escapeHtml(ending.text)}</div>
+      </div>
+    `;
+  }
+  // ターン情報
+  renderTurnInfo();
+  // 直前の文表示（次の人がつづきを考えやすいように）
+  const prevPanel = document.getElementById('prev-sentence-panel');
+  if (state.story.length > 0) {
+    const lastItem = state.story[state.story.length - 1];
+    document.getElementById('prev-sentence-text').textContent = lastItem.sentence;
+    prevPanel.style.display = '';
+  } else if (state.intro) {
+    document.getElementById('prev-sentence-text').textContent = state.intro.text;
+    prevPanel.style.display = '';
+  } else {
+    prevPanel.style.display = 'none';
+  }
+  // 引いたカード
+  renderDrawnCards();
+  // 文型ヘルパー
+  renderFrameHelper();
+  // 物語履歴
+  renderStoryList();
+  // 入力欄クリア
+  document.getElementById('sentence-input').value = '';
+}
+
+function renderDrawnCards() {
+  const area = document.getElementById('drawn-cards-area');
+  if (!state.drawnCards) {
+    area.innerHTML = '<p style="text-align:center; color:#9CA3AF; padding:20px 0;">下のボタンで カードをひこう！</p>';
+    document.getElementById('draw-btn').disabled = false;
+    document.getElementById('draw-btn').textContent = '🎴 カードを ひく';
+  } else {
+    const n = state.drawnCards.length;
+    const cls = n <= 2 ? 'cards-2' : 'cards-3';
+    area.innerHTML = `<div class="drawn-cards ${cls}">` +
+      state.drawnCards.map(c => {
+        const wlen = c.word.length;
+        const wcls = wlen <= 3 ? 'short' : (wlen <= 7 ? '' : (wlen <= 10 ? 'long' : 'vlong'));
+        return `<div class="drawn-card ${c.category}">
+          <span class="cat">${CARD_DATA.categories[c.category].label}</span>
+          <div class="word ${wcls}">${escapeHtml(c.word)}</div>
+        </div>`;
+      }).join('') +
+      '</div>';
+    document.getElementById('draw-btn').textContent = '🔄 ひきなおす';
+  }
+}
+
+function drawCards() {
+  // 接続詞1枚
+  const cLevels = state.settings.connectorLevel === 'all'
+    ? ['初級', '中級', '上級']
+    : (state.settings.connectorLevel === '初中' ? ['初級', '中級'] : ['初級']);
+  const connectorPool = [];
+  cLevels.forEach(l => CARD_DATA.cards.connector[l].forEach(w => connectorPool.push({word: w, category: 'connector', level: l})));
+  const connector = randomFrom(connectorPool);
+
+  // テーマカード（state.settings.themeCountに応じて1枚 or 2枚）
+  const themePool = [];
+  Object.entries(CARD_DATA.cards.theme).forEach(([level, words]) => {
+    words.forEach(w => themePool.push({word: w, category: 'theme', level}));
+  });
+  const drawn = [connector];
+  const themeCount = parseInt(state.settings.themeCount) || 1;
+  const usedIdx = new Set();
+  for (let i = 0; i < themeCount && usedIdx.size < themePool.length; i++) {
+    let idx;
+    do { idx = Math.floor(Math.random() * themePool.length); } while (usedIdx.has(idx));
+    usedIdx.add(idx);
+    drawn.push(themePool[idx]);
+  }
+  state.drawnCards = drawn;
+  saveState();
+  renderDrawnCards();
+}
+
+function renderFrameHelper() {
+  document.getElementById('frame-helper-area').innerHTML = `
+    <div class="frame-helper">
+      <div class="label">▼ この かたちで かいてみよう</div>
+      <div class="frame">${FRAMES[state.level]}</div>
+    </div>
+  `;
+}
+
+function changeLevel(level) {
+  state.level = level;
+  document.querySelectorAll('.level-tab').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  renderFrameHelper();
+  saveState();
+}
+
+function submitSentence() {
+  const text = document.getElementById('sentence-input').value.trim();
+  if (!text) {
+    showToast('文を かいてから 決定してください');
+    return;
+  }
+  if (!state.drawnCards) {
+    showToast('まず カードを ひいてください');
+    return;
+  }
+  state.story.push({
+    player: state.players[state.currentPlayerIdx] || `プレイヤー${state.currentPlayerIdx+1}`,
+    sentence: text,
+    cards: state.drawnCards.map(c => ({word: c.word, category: c.category}))
+  });
+  // 次のターンへ
+  state.turn++;
+  state.currentPlayerIdx = (state.currentPlayerIdx + 1) % state.players.length;
+  state.drawnCards = null;
+  saveState();
+  renderGameScreen();
+  // 自動スクロール
+  document.getElementById('prev-sentence-panel').scrollIntoView({behavior: 'smooth', block: 'start'});
+  showToast('決定！ 次のひとの ばんです');
+  // 目標ターン到達のお知らせ
+  const goal = state.settings.turnGoal;
+  if (goal > 0 && state.story.length === goal) {
+    setTimeout(() => {
+      if (confirm(`めやすの ${goal}ターンに とうたつしました。\n物語を 完成させますか？\n（あと もう少し つづけることもできます）`)) {
+        finishStory();
+      }
+    }, 600);
+  }
+}
+
+function renderStoryList() {
+  const list = document.getElementById('story-list');
+  if (state.story.length === 0 && !state.intro) {
+    list.innerHTML = '<p style="color:#9CA3AF; text-align:center;">まだ 物語は 始まっていません</p>';
+    return;
+  }
+  let html = '';
+  if (state.intro) {
+    html += `<div class="story-item intro">
+      <div class="meta">▶ はじまり：${escapeHtml(state.intro.title)}</div>
+      <div class="text">${escapeHtml(state.intro.text)}</div>
+    </div>`;
+  }
+  state.story.forEach((item, idx) => {
+    html += `<div class="story-item">
+      <div class="meta">ターン${idx+1} / ${escapeHtml(item.player)} ／ つかったカード: ${item.cards.map(c => escapeHtml(c.word)).join(' / ')}</div>
+      <div class="text">${escapeHtml(item.sentence)}</div>
+      <div class="actions">
+        <button class="mini-btn" onclick="editStoryItem(${idx})">✏ 直す</button>
+        <button class="mini-btn" onclick="deleteStoryItem(${idx})" style="color:#DC2626;">✕ 消す</button>
+      </div>
+    </div>`;
+  });
+  list.innerHTML = html;
+}
+
+function editStoryItem(idx) {
+  const item = state.story[idx];
+  const newText = prompt('文を なおしてください：', item.sentence);
+  if (newText !== null && newText.trim()) {
+    state.story[idx].sentence = newText.trim();
+    saveState();
+    renderStoryList();
+  }
+}
+
+function deleteStoryItem(idx) {
+  if (confirm('この ぶんを けしますか？')) {
+    state.story.splice(idx, 1);
+    saveState();
+    renderStoryList();
+  }
+}
+
+function finishStory() {
+  if (state.story.length === 0) {
+    showToast('まだ 物語が ありません！ターンを すすめてください');
+    return;
+  }
+  goToScreen('done');
+}
+
+function renderFinalStory() {
+  let html = `<h3>📖 完成した 物語</h3>`;
+  if (state.intro) {
+    html += `<p style="font-weight:700; color:#78350F;">${escapeHtml(state.intro.text)}</p>`;
+  }
+  state.story.forEach(item => {
+    html += `<p>${escapeHtml(item.sentence)}</p>`;
+  });
+  if (state.ending) {
+    html += `<p style="font-weight:700; color:#1E40AF;">${escapeHtml(state.ending.text)}</p>`;
+  }
+  html += `<p style="text-align:center; margin-top:20px; color:#6B7280; font-size:13px;">— おわり —</p>`;
+  html += `<p style="text-align:center; color:#6B7280; font-size:11px; margin-top:8px;">参加者: ${state.players.map(escapeHtml).join('・')}</p>`;
+  document.getElementById('final-story').innerHTML = html;
+}
+
+function getStoryText() {
+  let text = '';
+  if (state.intro) text += state.intro.text + '\n\n';
+  state.story.forEach(item => { text += item.sentence + '\n'; });
+  if (state.ending) text += '\n' + state.ending.text + '\n';
+  text += '\n— おわり —\n参加者: ' + state.players.join('・');
+  return text;
+}
+
+function copyStory() {
+  const text = getStoryText();
+  navigator.clipboard.writeText(text).then(() => {
+    showToast('📋 コピーしました！');
+  }).catch(() => {
+    // フォールバック
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast('📋 コピーしました！');
+  });
+}
+
+function downloadStory() {
+  const text = getStoryText();
+  const date = new Date().toISOString().slice(0,10);
+  const blob = new Blob([text], {type: 'text/plain;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `ものがたり_${date}.txt`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('💾 保存しました');
+}
+
+function speakStory() {
+  if (!('speechSynthesis' in window)) {
+    showToast('この きかいでは 読み上げできません');
+    return;
+  }
+  speechSynthesis.cancel();
+  const text = getStoryText();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = 'ja-JP';
+  utter.rate = 0.9;
+  speechSynthesis.speak(utter);
+  showToast('🔊 読み上げ開始');
+}
+
+// ===== 設定 =====
+function showSettings() {
+  document.getElementById('setting-connector-level').value = state.settings.connectorLevel;
+  document.getElementById('setting-theme-count').value = state.settings.themeCount;
+  document.getElementById('setting-turn-goal').value = state.settings.turnGoal;
+  document.getElementById('settings-modal').classList.add('show');
+}
+function closeSettings() {
+  document.getElementById('settings-modal').classList.remove('show');
+}
+function saveSettings() {
+  state.settings.connectorLevel = document.getElementById('setting-connector-level').value;
+  state.settings.themeCount = parseInt(document.getElementById('setting-theme-count').value);
+  state.settings.turnGoal = parseInt(document.getElementById('setting-turn-goal').value);
+  saveState();
+  renderTurnInfo();
+}
+
+// ===== リセット =====
+function resetGame() {
+  if (!confirm('リセットしますか？\n（保存された物語も消えます）')) return;
+  state = {
+    players: ['プレイヤー1', 'プレイヤー2', 'プレイヤー3'],
+    currentPlayerIdx: 0,
+    turn: 1,
+    intro: null,
+    ending: null,
+    drawnCards: null,
+    story: [],
+    level: 'beginner',
+    genre: null,
+    settings: state.settings  // 設定は引き継ぐ
+  };
+  saveState();
+  goToScreen('setup');
+}
+
+// ===== ユーティリティ =====
+function randomFrom(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+function escapeHtml(s) {
+  if (s == null) return '';
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// ===== 起動時の処理 =====
+window.addEventListener('DOMContentLoaded', () => {
+  const restored = loadState();
+  if (restored && state.intro) {
+    // ゲーム途中なら ゲーム画面へ
+    goToScreen('game');
+  } else {
+    goToScreen('setup');
+  }
+});
+
+// ESCキーで設定を閉じる
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeSettings();
+});
+
+// 設定モーダルの背景クリックで閉じる
+document.getElementById('settings-modal').addEventListener('click', e => {
+  if (e.target.id === 'settings-modal') closeSettings();
+});
+</script>
+</body>
+</html>
